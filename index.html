@@ -1,0 +1,928 @@
+<!DOCTYPE html>
+<html lang="pt-MZ">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculadora de Médias | Ensino Secundário MZ</title>
+    <!-- Carregamento do Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Fonte Inter para excelente legibilidade -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Ícones Lucide (via CDN leve) -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        /* Variáveis de tema neon dinâmicas */
+        :root {
+            --accent: #06b6d4;       /* Ciano por defeito */
+            --accent-glow: rgba(6, 182, 212, 0.35);
+            --accent-soft: rgba(6, 182, 212, 0.14);
+            --accent-secondary: #3b82f6;
+        }
+        [data-theme="emerald"] {
+            --accent: #10b981;
+            --accent-glow: rgba(16, 185, 129, 0.35);
+            --accent-soft: rgba(16, 185, 129, 0.14);
+            --accent-secondary: #06b6d4;
+        }
+        [data-theme="violet"] {
+            --accent: #a855f7;
+            --accent-glow: rgba(168, 85, 247, 0.35);
+            --accent-soft: rgba(168, 85, 247, 0.14);
+            --accent-secondary: #ec4899;
+        }
+
+        * {
+            font-family: 'Inter', sans-serif;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: #07090e;
+            background-image: 
+                radial-gradient(circle at 12% 10%, var(--accent-soft), transparent 40%),
+                radial-gradient(circle at 88% 85%, rgba(99, 102, 241, 0.1), transparent 42%);
+            background-attachment: fixed;
+            color: #f1f5f9;
+            min-height: 100vh;
+        }
+
+        /* Efeito Glassmorphism Obsidian */
+        .glass {
+            background: rgba(15, 20, 31, 0.72);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 12px 35px -10px rgba(0, 0, 0, 0.65);
+        }
+
+        .glass-strong {
+            background: rgba(12, 16, 26, 0.88);
+            backdrop-filter: blur(18px);
+            border: 1px solid rgba(255, 255, 255, 0.11);
+        }
+
+        .accent-text { color: var(--accent); }
+        .accent-bg { background-color: var(--accent); }
+        .accent-border { border-color: var(--accent); }
+        .accent-soft-bg { background-color: var(--accent-soft); }
+        .accent-glow {
+            box-shadow: 0 0 22px var(--accent-glow);
+        }
+
+        /* Remover setas padrão nos inputs numéricos */
+        input[type=number]::-webkit-inner-spin-button,
+        input[type=number]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+
+        /* Estilo de scrollbar discreta */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #0a0d14; }
+        ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.16); border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+
+        .grade-input:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px var(--accent-soft);
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade { animation: fadeIn 0.25s ease-out forwards; }
+    </style>
+</head>
+<body class="antialiased selection:bg-cyan-500/30 selection:text-white pb-16">
+
+    <!-- Notificação Toast (substitui alert/confirm) -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 hidden glass-strong px-4 py-3 rounded-2xl border border-white/15 flex items-center gap-3 shadow-2xl max-w-xs sm:max-w-sm">
+        <span id="toast-icon" class="accent-text"></span>
+        <p id="toast-msg" class="text-sm font-medium text-slate-100"></p>
+    </div>
+
+    <!-- Modal de Confirmação Personalizado -->
+    <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+        <div class="glass-strong w-full max-w-md rounded-3xl p-6 border border-white/15 animate-fade">
+            <div class="flex items-center gap-3 mb-3">
+                <div class="w-10 h-10 rounded-xl bg-rose-500/15 border border-rose-500/30 flex items-center justify-center text-rose-400">
+                    <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+                </div>
+                <h3 class="text-lg font-bold text-white" id="confirm-title">Confirmar ação</h3>
+            </div>
+            <p class="text-sm text-slate-300 leading-relaxed mb-6" id="confirm-text">Tens a certeza que queres continuar?</p>
+            <div class="flex items-center justify-end gap-3">
+                <button id="confirm-cancel" class="px-4 py-2.5 rounded-xl text-sm font-medium text-slate-300 bg-white/5 hover:bg-white/10 transition">
+                    Cancelar
+                </button>
+                <button id="confirm-ok" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-white bg-rose-600 hover:bg-rose-500 transition shadow-lg shadow-rose-900/40">
+                    Confirmar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Adicionar Disciplina -->
+    <div id="add-subject-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+        <div class="glass-strong w-full max-w-md rounded-3xl p-6 border border-white/15 animate-fade">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-bold text-white flex items-center gap-2">
+                    <i data-lucide="plus-circle" class="w-5 h-5 accent-text"></i>
+                    Nova Disciplina
+                </h3>
+                <button onclick="closeAddModal()" class="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-white/10 transition">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form id="add-subject-form" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Nome da Disciplina</label>
+                    <input type="text" id="new-subject-name" required maxlength="32" placeholder="Ex: Inglês, História, Desenho..."
+                        class="w-full px-4 py-3 rounded-xl bg-slate-900/80 border border-white/10 text-white placeholder-slate-500 text-sm grade-input transition">
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <span class="text-xs text-slate-500 w-full">Sugestões rápidas:</span>
+                    <button type="button" onclick="quickFillSubject('Inglês')" class="text-xs px-3 py-1.5 rounded-full bg-white/5 hover:bg-white/10 text-slate-300 border border-white/10 transition">Inglês</button>
+                    <button type="button" onclick="quickFillSubject('História')" class="text-xs px-3 py-1.5 rounded-full bg-white/5 hover:bg-white/10 text-slate-300 border border-white/10 transition">História</button>
+                    <button type="button" onclick="quickFillSubject('Geografia')" class="text-xs px-3 py-1.5 rounded-full bg-white/5 hover:bg-white/10 text-slate-300 border border-white/10 transition">Geografia</button>
+                    <button type="button" onclick="quickFillSubject('Ed. Física')" class="text-xs px-3 py-1.5 rounded-full bg-white/5 hover:bg-white/10 text-slate-300 border border-white/10 transition">Ed. Física</button>
+                    <button type="button" onclick="quickFillSubject('TICs')" class="text-xs px-3 py-1.5 rounded-full bg-white/5 hover:bg-white/10 text-slate-300 border border-white/10 transition">TICs</button>
+                </div>
+                <div class="flex justify-end gap-3 pt-2">
+                    <button type="button" onclick="closeAddModal()" class="px-4 py-2.5 rounded-xl text-sm font-medium text-slate-300 bg-white/5 hover:bg-white/10 transition">Cancelar</button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-bold text-slate-950 accent-bg hover:opacity-90 transition accent-glow">Adicionar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Cabeçalho Principal -->
+    <header class="w-full max-w-6xl mx-auto px-4 sm:px-6 pt-6 pb-4">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div class="flex items-center gap-3.5">
+                <div class="w-12 h-12 rounded-2xl accent-soft-bg border accent-border/40 flex items-center justify-center accent-text accent-glow shrink-0">
+                    <i data-lucide="graduation-cap" class="w-7 h-7"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-white">
+                        Médias<span class="accent-text">MZ</span>
+                    </h1>
+                    <p class="text-xs sm:text-sm text-slate-400">Calculadora do Ensino Secundário • Escala 0–20</p>
+                </div>
+            </div>
+
+            <!-- Controlos de Tema e Ações -->
+            <div class="flex flex-wrap items-center gap-2.5">
+                <!-- Seletor de Tema Neon -->
+                <div class="glass px-3 py-2 rounded-2xl flex items-center gap-2" title="Escolher cor de destaque">
+                    <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 hidden sm:inline">Tema</span>
+                    <button onclick="setTheme('cyan')" data-theme-btn="cyan" class="w-6 h-6 rounded-full bg-cyan-500 ring-2 ring-offset-2 ring-offset-slate-900 ring-white transition hover:scale-110" aria-label="Tema Ciano"></button>
+                    <button onclick="setTheme('emerald')" data-theme-btn="emerald" class="w-6 h-6 rounded-full bg-emerald-500 ring-0 ring-offset-2 ring-offset-slate-900 ring-white transition hover:scale-110" aria-label="Tema Esmeralda"></button>
+                    <button onclick="setTheme('violet')" data-theme-btn="violet" class="w-6 h-6 rounded-full bg-purple-500 ring-0 ring-offset-2 ring-offset-slate-900 ring-white transition hover:scale-110" aria-label="Tema Violeta"></button>
+                </div>
+
+                <!-- Botão Configurações (Meta de Aprovação) -->
+                <div class="glass px-3 py-1.5 rounded-2xl flex items-center gap-2">
+                    <label for="target-avg" class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Meta:</label>
+                    <input id="target-avg" type="number" min="5" max="20" step="0.5" value="10"
+                        class="w-12 bg-slate-900/90 border border-white/10 rounded-lg px-2 py-1 text-center text-sm font-bold accent-text grade-input">
+                </div>
+
+                <!-- Botão Limpar Dados -->
+                <button onclick="confirmReset()" class="glass px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm font-medium text-rose-300 hover:text-rose-200 hover:bg-rose-500/15 transition flex items-center gap-2 border border-rose-500/20" title="Repor dados iniciais">
+                    <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                    <span class="hidden sm:inline">Repor</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Conteúdo Principal -->
+    <main class="w-full max-w-6xl mx-auto px-4 sm:px-6 space-y-6">
+
+        <!-- Cartões de Resumo Geral (KPIs) -->
+        <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+            <!-- Média Global -->
+            <div class="glass rounded-3xl p-4 sm:p-5 relative overflow-hidden">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Média Global</span>
+                    <i data-lucide="bar-chart-3" class="w-4 h-4 accent-text"></i>
+                </div>
+                <div class="flex items-baseline gap-2">
+                    <span id="stat-global-avg" class="text-3xl sm:text-4xl font-extrabold text-white">—</span>
+                    <span class="text-xs text-slate-400 font-medium">/ 20</span>
+                </div>
+                <p id="stat-global-status" class="text-xs text-slate-400 mt-1.5 font-medium">Preenche as notas abaixo</p>
+            </div>
+
+            <!-- Disciplinas Aprovadas -->
+            <div class="glass rounded-3xl p-4 sm:p-5">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Aprovadas</span>
+                    <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+                </div>
+                <div class="flex items-baseline gap-2">
+                    <span id="stat-approved" class="text-3xl sm:text-4xl font-extrabold text-emerald-400">0</span>
+                    <span id="stat-total-1" class="text-xs text-slate-400 font-medium">de 6</span>
+                </div>
+                <p class="text-xs text-slate-400 mt-1.5">≥ <span class="target-label">10</span> valores</p>
+            </div>
+
+            <!-- Exame / Recuperação -->
+            <div class="glass rounded-3xl p-4 sm:p-5">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Exame / Risco</span>
+                    <i data-lucide="alert-circle" class="w-4 h-4 text-amber-400"></i>
+                </div>
+                <div class="flex items-baseline gap-2">
+                    <span id="stat-risk" class="text-3xl sm:text-4xl font-extrabold text-amber-400">0</span>
+                    <span class="text-xs text-slate-400 font-medium">disciplinas</span>
+                </div>
+                <p class="text-xs text-slate-400 mt-1.5">Entre 7 e <span class="target-minus-label">9.9</span> val.</p>
+            </div>
+
+            <!-- Reprovadas -->
+            <div class="glass rounded-3xl p-4 sm:p-5">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Abaixo de 7</span>
+                    <i data-lucide="x-circle" class="w-4 h-4 text-rose-400"></i>
+                </div>
+                <div class="flex items-baseline gap-2">
+                    <span id="stat-failed" class="text-3xl sm:text-4xl font-extrabold text-rose-400">0</span>
+                    <span class="text-xs text-slate-400 font-medium">disciplinas</span>
+                </div>
+                <p class="text-xs text-slate-400 mt-1.5">Atenção prioritária</p>
+            </div>
+        </section>
+
+        <!-- Seletor de Modo (Média Anual vs Calculadora Trimestral ACS/ACP) -->
+        <section class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="glass p-1.5 rounded-2xl inline-flex w-full sm:w-auto">
+                <button id="tab-annual" onclick="switchMode('annual')" class="flex-1 sm:flex-none px-4 sm:px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 accent-bg text-slate-950">
+                    <i data-lucide="calendar-range" class="w-4 h-4"></i>
+                    Média Anual (3 Trimestres)
+                </button>
+                <button id="tab-trimester" onclick="switchMode('trimester')" class="flex-1 sm:flex-none px-4 sm:px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-2 text-slate-300 hover:text-white">
+                    <i data-lucide="calculator" class="w-4 h-4"></i>
+                    Trimestral (ACS1, ACS2, ACP)
+                </button>
+            </div>
+
+            <button onclick="openAddModal()" class="px-4 py-3 sm:py-2.5 rounded-2xl text-xs sm:text-sm font-bold text-slate-950 accent-bg hover:opacity-90 transition accent-glow flex items-center justify-center gap-2">
+                <i data-lucide="plus" class="w-4 h-4 stroke-[2.5]"></i>
+                Adicionar Disciplina
+            </button>
+        </section>
+
+        <!-- MODO 1: MÉDIA ANUAL & SIMULADOR -->
+        <section id="view-annual" class="space-y-4">
+            <div class="glass rounded-3xl p-4 sm:p-6">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5 pb-4 border-b border-white/10">
+                    <div>
+                        <h2 class="text-base sm:text-lg font-bold text-white">Disciplinas e Notas Trimestrais</h2>
+                        <p class="text-xs text-slate-400">Insere as médias de cada trimestre (0–20). O simulador calcula automaticamente o que precisas para passar.</p>
+                    </div>
+                    <span class="inline-flex items-center gap-1.5 text-[11px] font-medium px-3 py-1 rounded-full bg-white/5 text-slate-300 border border-white/10 self-start sm:self-auto">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                        Guardado automaticamente
+                    </span>
+                </div>
+
+                <!-- Lista de Disciplinas (gerada via JS) -->
+                <div id="subjects-container" class="space-y-3.5"></div>
+
+                <!-- Mensagem se vazio -->
+                <div id="empty-state" class="hidden text-center py-12">
+                    <i data-lucide="book-open" class="w-10 h-10 text-slate-600 mx-auto mb-3"></i>
+                    <p class="text-slate-400 text-sm mb-4">Ainda não tens disciplinas adicionadas.</p>
+                    <button onclick="openAddModal()" class="px-4 py-2 rounded-xl text-sm font-bold text-slate-950 accent-bg">Adicionar primeira disciplina</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- MODO 2: CALCULADORA TRIMESTRAL (ACS1, ACS2, ACP) -->
+        <section id="view-trimester" class="hidden space-y-4">
+            <div class="glass rounded-3xl p-5 sm:p-7">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-6 pb-4 border-b border-white/10">
+                    <div>
+                        <h2 class="text-base sm:text-lg font-bold text-white">Calculadora de Média do Trimestre</h2>
+                        <p class="text-xs text-slate-400">Fórmula padrão de Moçambique: <span class="text-slate-200 font-semibold">((ACS1 + ACS2) / 2 × 2 + ACP) / 3</span> — ou pesos personalizáveis.</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                    <!-- Inputs da calculadora trimestral -->
+                    <div class="lg:col-span-7 space-y-5">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Disciplina de destino</label>
+                                <select id="trim-subject" class="w-full px-4 py-3 rounded-xl bg-slate-900/90 border border-white/10 text-white text-sm grade-input"></select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Trimestre</label>
+                                <select id="trim-period" class="w-full px-4 py-3 rounded-xl bg-slate-900/90 border border-white/10 text-white text-sm grade-input">
+                                    <option value="t1">1º Trimestre</option>
+                                    <option value="t2">2º Trimestre</option>
+                                    <option value="t3">3º Trimestre</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-3 gap-3 sm:gap-4">
+                            <div>
+                                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">ACS 1</label>
+                                <input type="number" id="calc-acs1" min="0" max="20" step="0.5" placeholder="0–20" oninput="calcTrimester()"
+                                    class="w-full px-3 py-3.5 rounded-2xl bg-slate-900/90 border border-white/10 text-center text-lg font-bold text-white placeholder-slate-600 grade-input">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">ACS 2</label>
+                                <input type="number" id="calc-acs2" min="0" max="20" step="0.5" placeholder="0–20" oninput="calcTrimester()"
+                                    class="w-full px-3 py-3.5 rounded-2xl bg-slate-900/90 border border-white/10 text-center text-lg font-bold text-white placeholder-slate-600 grade-input">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">ACP / Prova</label>
+                                <input type="number" id="calc-acp" min="0" max="20" step="0.5" placeholder="0–20" oninput="calcTrimester()"
+                                    class="w-full px-3 py-3.5 rounded-2xl bg-slate-900/90 border border-white/10 text-center text-lg font-bold text-white placeholder-slate-600 grade-input">
+                            </div>
+                        </div>
+
+                        <!-- Opção de fórmula -->
+                        <div class="flex flex-wrap items-center gap-3 pt-1">
+                            <span class="text-xs font-semibold text-slate-400">Fórmula:</span>
+                            <label class="inline-flex items-center gap-2 text-xs text-slate-300 cursor-pointer bg-white/5 px-3 py-2 rounded-xl border border-white/10">
+                                <input type="radio" name="formula" value="mz" checked onchange="calcTrimester()" class="accent-cyan-400">
+                                Padrão MZ (2×Média ACS + ACP) ÷ 3
+                            </label>
+                            <label class="inline-flex items-center gap-2 text-xs text-slate-300 cursor-pointer bg-white/5 px-3 py-2 rounded-xl border border-white/10">
+                                <input type="radio" name="formula" value="simple" onchange="calcTrimester()" class="accent-cyan-400">
+                                Média Simples (ACS1 + ACS2 + ACP) ÷ 3
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Cartão de Resultado da Calculadora Trimestral -->
+                    <div class="lg:col-span-5 glass-strong rounded-3xl p-6 flex flex-col justify-between border border-white/10">
+                        <div>
+                            <p class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">Média Trimestral Calculada</p>
+                            <div class="flex items-baseline gap-2 my-2">
+                                <span id="trim-result" class="text-5xl font-extrabold accent-text">—</span>
+                                <span class="text-sm text-slate-400 font-medium">/ 20</span>
+                            </div>
+                            <p id="trim-acs-avg" class="text-xs text-slate-400 mb-4">Média das ACS: —</p>
+                            <div id="trim-badge" class="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full bg-white/5 text-slate-400">
+                                Insere as notas para calcular
+                            </div>
+                        </div>
+
+                        <button onclick="applyTrimesterToSubject()" class="w-full mt-6 py-3.5 rounded-2xl text-sm font-bold text-slate-950 accent-bg hover:opacity-90 transition accent-glow flex items-center justify-center gap-2">
+                            <i data-lucide="send" class="w-4 h-4"></i>
+                            Enviar nota para a disciplina
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Dica / Rodapé -->
+        <footer class="text-center pt-4 text-xs text-slate-500">
+            <p>Feito para estudantes do Ensino Secundário em Moçambique • Todos os dados ficam guardados apenas no teu navegador.</p>
+        </footer>
+    </main>
+
+    <script>
+        // ============================================================
+        // ESTADO E DADOS PADRÃO
+        // ============================================================
+        const STORAGE_KEY = 'medias_mz_data_v1';
+
+        const DEFAULT_SUBJECTS = [
+            { id: 'fis', name: 'Física', t1: '', t2: '', t3: '' },
+            { id: 'qui', name: 'Química', t1: '', t2: '', t3: '' },
+            { id: 'mat', name: 'Matemática', t1: '', t2: '', t3: '' },
+            { id: 'bio', name: 'Biologia', t1: '', t2: '', t3: '' },
+            { id: 'por', name: 'Português', t1: '', t2: '', t3: '' },
+            { id: 'fil', name: 'Filosofia', t1: '', t2: '', t3: '' }
+        ];
+
+        let state = {
+            theme: 'cyan',
+            targetAvg: 10,
+            subjects: structuredClone(DEFAULT_SUBJECTS)
+        };
+
+        let confirmCallback = null;
+
+        // ============================================================
+        // INICIALIZAÇÃO E LOCALSTORAGE
+        // ============================================================
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed.subjects)) {
+                        state = {
+                            theme: parsed.theme || 'cyan',
+                            targetAvg: Number(parsed.targetAvg) || 10,
+                            subjects: parsed.subjects
+                        };
+                    }
+                }
+            } catch (err) {
+                console.error('Erro ao carregar dados do localStorage:', err);
+            }
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            } catch (err) {
+                console.error('Erro ao guardar dados no localStorage:', err);
+            }
+        }
+
+        // ============================================================
+        // TEMAS NEON
+        // ============================================================
+        function setTheme(themeName) {
+            state.theme = themeName;
+            document.documentElement.setAttribute('data-theme', themeName);
+            document.querySelectorAll('[data-theme-btn]').forEach(btn => {
+                if (btn.getAttribute('data-theme-btn') === themeName) {
+                    btn.classList.add('ring-2');
+                    btn.classList.remove('ring-0');
+                } else {
+                    btn.classList.remove('ring-2');
+                    btn.classList.add('ring-0');
+                }
+            });
+            saveState();
+        }
+
+        // ============================================================
+        // NOTIFICAÇÕES (TOAST) E CONFIRMAÇÃO
+        // ============================================================
+        let toastTimer = null;
+        function showToast(message, type = 'info') {
+            const toast = document.getElementById('toast');
+            const msg = document.getElementById('toast-msg');
+            const icon = document.getElementById('toast-icon');
+            msg.textContent = message;
+            icon.innerHTML = type === 'success'
+                ? '<i data-lucide="check-circle" class="w-5 h-5 text-emerald-400"></i>'
+                : type === 'error'
+                ? '<i data-lucide="alert-triangle" class="w-5 h-5 text-rose-400"></i>'
+                : '<i data-lucide="info" class="w-5 h-5 accent-text"></i>';
+            toast.classList.remove('hidden');
+            lucide.createIcons();
+
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 3000);
+        }
+
+        function openConfirm(title, text, onConfirm) {
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-text').textContent = text;
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            confirmCallback = onConfirm;
+        }
+
+        function closeConfirm() {
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            confirmCallback = null;
+        }
+
+        document.getElementById('confirm-cancel').addEventListener('click', closeConfirm);
+        document.getElementById('confirm-ok').addEventListener('click', () => {
+            if (typeof confirmCallback === 'function') confirmCallback();
+            closeConfirm();
+        });
+
+        // ============================================================
+        // ALTERNAR MODOS (ANUAL / TRIMESTRAL)
+        // ============================================================
+        function switchMode(mode) {
+            const viewAnnual = document.getElementById('view-annual');
+            const viewTrim = document.getElementById('view-trimester');
+            const tabAnnual = document.getElementById('tab-annual');
+            const tabTrim = document.getElementById('tab-trimester');
+
+            if (mode === 'annual') {
+                viewAnnual.classList.remove('hidden');
+                viewTrim.classList.add('hidden');
+                tabAnnual.className = 'flex-1 sm:flex-none px-4 sm:px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 accent-bg text-slate-950';
+                tabTrim.className = 'flex-1 sm:flex-none px-4 sm:px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-2 text-slate-300 hover:text-white';
+            } else {
+                viewAnnual.classList.add('hidden');
+                viewTrim.classList.remove('hidden');
+                tabTrim.className = 'flex-1 sm:flex-none px-4 sm:px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 accent-bg text-slate-950';
+                tabAnnual.className = 'flex-1 sm:flex-none px-4 sm:px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-2 text-slate-300 hover:text-white';
+                populateTrimesterSelect();
+            }
+            lucide.createIcons();
+        }
+
+        // ============================================================
+        // CÁLCULOS E SIMULADOR DE NOTA MÍNIMA
+        // ============================================================
+        function parseGrade(val) {
+            if (val === '' || val === null || val === undefined) return null;
+            const num = parseFloat(val);
+            if (isNaN(num)) return null;
+            return Math.min(20, Math.max(0, num));
+        }
+
+        function computeSubjectStats(sub) {
+            const g1 = parseGrade(sub.t1);
+            const g2 = parseGrade(sub.t2);
+            const g3 = parseGrade(sub.t3);
+            const filled = [g1, g2, g3].filter(g => g !== null);
+            const target = state.targetAvg;
+
+            if (filled.length === 0) {
+                return { avg: null, status: 'empty', neededMsg: 'Insere as notas para calcular' };
+            }
+
+            const sum = filled.reduce((a, b) => a + b, 0);
+            const currentAvg = sum / filled.length;
+
+            // Simulador: se faltarem trimestres, calcular média necessária nos restantes
+            let neededMsg = '';
+            if (filled.length < 3) {
+                const remaining = 3 - filled.length;
+                const totalNeeded = target * 3;
+                const neededPerTerm = (totalNeeded - sum) / remaining;
+                if (neededPerTerm <= 0) {
+                    neededMsg = `Meta atingida! Já tens pontos para passar (≥ ${target}).`;
+                } else if (neededPerTerm > 20) {
+                    neededMsg = `Precisas de ${neededPerTerm.toFixed(1)} nos próx. ${remaining} trim. (acima de 20).`;
+                } else {
+                    const labelTerm = remaining === 1 ? 'no próx. trim.' : `em cada próx. trim.`;
+                    neededMsg = `Precisas de ${neededPerTerm.toFixed(1)} ${labelTerm} para média ${target}.`;
+                }
+            }
+
+            let status = 'approved';
+            if (currentAvg >= target) status = 'approved';
+            else if (currentAvg >= 7) status = 'risk';
+            else status = 'failed';
+
+            return { avg: currentAvg, status, filledCount: filled.length, neededMsg };
+        }
+
+        function getStatusBadge(status, filledCount) {
+            if (status === 'empty') {
+                return `<span class="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-white/5 text-slate-400 border border-white/10">Sem notas</span>`;
+            }
+            const prefix = filledCount < 3 ? 'Parcial • ' : '';
+            if (status === 'approved') {
+                return `<span class="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30"><i data-lucide="check" class="w-3 h-3"></i>${prefix}Aprovado</span>`;
+            }
+            if (status === 'risk') {
+                return `<span class="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-400 border border-amber-500/30"><i data-lucide="alert-circle" class="w-3 h-3"></i>${prefix}Exame / Risco</span>`;
+            }
+            return `<span class="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-rose-500/15 text-rose-400 border border-rose-500/30"><i data-lucide="x" class="w-3 h-3"></i>${prefix}Reprovado</span>`;
+        }
+
+        // ============================================================
+        // RENDERIZAÇÃO DA LISTA E KPIs
+        // ============================================================
+        function renderSubjects() {
+            const container = document.getElementById('subjects-container');
+            const emptyState = document.getElementById('empty-state');
+
+            if (state.subjects.length === 0) {
+                container.innerHTML = '';
+                emptyState.classList.remove('hidden');
+            } else {
+                emptyState.classList.add('hidden');
+                container.innerHTML = state.subjects.map((sub, idx) => {
+                    const stats = computeSubjectStats(sub);
+                    const avgDisplay = stats.avg !== null ? stats.avg.toFixed(1) : '—';
+                    const avgColor = stats.status === 'approved' ? 'text-emerald-400'
+                        : stats.status === 'risk' ? 'text-amber-400'
+                        : stats.status === 'failed' ? 'text-rose-400' : 'text-slate-500';
+
+                    return `
+                        <div class="rounded-2xl bg-slate-900/55 border border-white/8 hover:border-white/15 transition p-4 animate-fade">
+                            <div class="flex flex-col lg:flex-row lg:items-center gap-4">
+                                <!-- Nome editável -->
+                                <div class="flex items-center justify-between lg:w-52 shrink-0 gap-2">
+                                    <input type="text" value="${escapeHtml(sub.name)}" maxlength="32"
+                                        onchange="updateSubjectName('${sub.id}', this.value)"
+                                        class="bg-transparent border border-transparent hover:border-white/10 focus:border-white/25 rounded-lg px-2 py-1 text-sm sm:text-base font-bold text-white w-full focus:outline-none focus:bg-slate-900/80 transition"
+                                        title="Clica para editar o nome">
+                                    <button onclick="removeSubject('${sub.id}')" class="lg:hidden p-2 rounded-xl text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 transition" title="Remover disciplina">
+                                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                    </button>
+                                </div>
+
+                                <!-- Notas dos 3 Trimestres -->
+                                <div class="grid grid-cols-3 gap-2.5 flex-1">
+                                    <div>
+                                        <label class="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1 text-center">1º Trim</label>
+                                        <input type="number" min="0" max="20" step="0.5" placeholder="—" value="${sub.t1}"
+                                            oninput="updateGrade('${sub.id}', 't1', this.value)"
+                                            class="w-full py-2.5 px-2 rounded-xl bg-slate-950/75 border border-white/10 text-center text-sm sm:text-base font-bold text-white placeholder-slate-600 grade-input transition">
+                                    </div>
+                                    <div>
+                                        <label class="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1 text-center">2º Trim</label>
+                                        <input type="number" min="0" max="20" step="0.5" placeholder="—" value="${sub.t2}"
+                                            oninput="updateGrade('${sub.id}', 't2', this.value)"
+                                            class="w-full py-2.5 px-2 rounded-xl bg-slate-950/75 border border-white/10 text-center text-sm sm:text-base font-bold text-white placeholder-slate-600 grade-input transition">
+                                    </div>
+                                    <div>
+                                        <label class="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1 text-center">3º Trim</label>
+                                        <input type="number" min="0" max="20" step="0.5" placeholder="—" value="${sub.t3}"
+                                            oninput="updateGrade('${sub.id}', 't3', this.value)"
+                                            class="w-full py-2.5 px-2 rounded-xl bg-slate-950/75 border border-white/10 text-center text-sm sm:text-base font-bold text-white placeholder-slate-600 grade-input transition">
+                                    </div>
+                                </div>
+
+                                <!-- Média Anual e Estado -->
+                                <div class="flex items-center justify-between lg:justify-end gap-4 lg:w-64 shrink-0 pt-2 lg:pt-0 border-t lg:border-t-0 border-white/5">
+                                    <div class="text-left lg:text-right">
+                                        <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Média</div>
+                                        <div class="text-2xl font-extrabold ${avgColor} leading-tight">${avgDisplay}</div>
+                                    </div>
+                                    <div class="flex items-center gap-2">
+                                        ${getStatusBadge(stats.status, stats.filledCount)}
+                                        <button onclick="removeSubject('${sub.id}')" class="hidden lg:inline-flex p-2 rounded-xl text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 transition" title="Remover disciplina">
+                                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Simulador de nota mínima (visível quando há notas incompletas) -->
+                            ${stats.neededMsg && stats.filledCount < 3 ? `
+                                <div class="mt-3 pt-2.5 border-t border-white/5 flex items-center gap-2 text-xs text-slate-300">
+                                    <i data-lucide="sparkles" class="w-3.5 h-3.5 accent-text shrink-0"></i>
+                                    <span>${stats.neededMsg}</span>
+                                </div>
+                            ` : ''}
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            updateKPIs();
+            populateTrimesterSelect();
+            lucide.createIcons();
+        }
+
+        function updateKPIs() {
+            let validAvgs = [];
+            let approved = 0;
+            let risk = 0;
+            let failed = 0;
+
+            state.subjects.forEach(sub => {
+                const stats = computeSubjectStats(sub);
+                if (stats.avg !== null) {
+                    validAvgs.push(stats.avg);
+                    if (stats.status === 'approved') approved++;
+                    else if (stats.status === 'risk') risk++;
+                    else failed++;
+                }
+            });
+
+            const globalEl = document.getElementById('stat-global-avg');
+            const statusEl = document.getElementById('stat-global-status');
+
+            if (validAvgs.length > 0) {
+                const globalAvg = validAvgs.reduce((a, b) => a + b, 0) / validAvgs.length;
+                globalEl.textContent = globalAvg.toFixed(1);
+                if (globalAvg >= state.targetAvg) {
+                    globalEl.className = 'text-3xl sm:text-4xl font-extrabold text-emerald-400';
+                    statusEl.textContent = 'Excelente desempenho geral!';
+                } else if (globalAvg >= 7) {
+                    globalEl.className = 'text-3xl sm:text-4xl font-extrabold text-amber-400';
+                    statusEl.textContent = 'Atenção: precisas subir a média';
+                } else {
+                    globalEl.className = 'text-3xl sm:text-4xl font-extrabold text-rose-400';
+                    statusEl.textContent = 'Média abaixo de 7 — foco total!';
+                }
+            } else {
+                globalEl.textContent = '—';
+                globalEl.className = 'text-3xl sm:text-4xl font-extrabold text-white';
+                statusEl.textContent = 'Preenche as notas abaixo';
+            }
+
+            document.getElementById('stat-approved').textContent = approved;
+            document.getElementById('stat-risk').textContent = risk;
+            document.getElementById('stat-failed').textContent = failed;
+            document.getElementById('stat-total-1').textContent = `de ${state.subjects.length}`;
+
+            document.querySelectorAll('.target-label').forEach(el => el.textContent = state.targetAvg);
+            document.querySelectorAll('.target-minus-label').forEach(el => el.textContent = (state.targetAvg - 0.1).toFixed(1));
+        }
+
+        // ============================================================
+        // ATUALIZAÇÕES DE DADOS
+        // ============================================================
+        function updateGrade(id, term, value) {
+            const sub = state.subjects.find(s => s.id === id);
+            if (!sub) return;
+            if (value === '') {
+                sub[term] = '';
+            } else {
+                const num = parseFloat(value);
+                if (num > 20) sub[term] = '20';
+                else if (num < 0) sub[term] = '0';
+                else sub[term] = value;
+            }
+            saveState();
+            // Atualiza apenas KPIs e médias sem perder foco do input
+            renderSubjectsKeepFocus(id, term);
+        }
+
+        function renderSubjectsKeepFocus(id, term) {
+            const active = document.activeElement;
+            renderSubjects();
+            // Restaura o foco no input que o utilizador estava a digitar
+            if (active && active.tagName === 'INPUT') {
+                const inputs = document.querySelectorAll(`input[oninput*="'${id}', '${term}'"]`);
+                if (inputs.length > 0) {
+                    const el = inputs[0];
+                    el.focus();
+                    const len = el.value.length;
+                    try { el.setSelectionRange(len, len); } catch (e) {}
+                }
+            }
+        }
+
+        function updateSubjectName(id, newName) {
+            const sub = state.subjects.find(s => s.id === id);
+            if (!sub) return;
+            const trimmed = newName.trim();
+            if (trimmed) {
+                sub.name = trimmed;
+                saveState();
+                populateTrimesterSelect();
+            }
+        }
+
+        function removeSubject(id) {
+            const sub = state.subjects.find(s => s.id === id);
+            if (!sub) return;
+            openConfirm('Remover disciplina', `Tens a certeza que queres remover "${sub.name}" e todas as suas notas?`, () => {
+                state.subjects = state.subjects.filter(s => s.id !== id);
+                saveState();
+                renderSubjects();
+                showToast(`"${sub.name}" removida.`, 'info');
+            });
+        }
+
+        // Modal Adicionar Disciplina
+        function openAddModal() {
+            const modal = document.getElementById('add-subject-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            document.getElementById('new-subject-name').value = '';
+            setTimeout(() => document.getElementById('new-subject-name').focus(), 50);
+        }
+
+        function closeAddModal() {
+            const modal = document.getElementById('add-subject-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function quickFillSubject(name) {
+            document.getElementById('new-subject-name').value = name;
+        }
+
+        document.getElementById('add-subject-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const name = document.getElementById('new-subject-name').value.trim();
+            if (!name) return;
+            state.subjects.push({
+                id: 'sub_' + Date.now(),
+                name,
+                t1: '',
+                t2: '',
+                t3: ''
+            });
+            saveState();
+            renderSubjects();
+            closeAddModal();
+            showToast(`"${name}" adicionada!`, 'success');
+        });
+
+        // Repor dados
+        function confirmReset() {
+            openConfirm('Repor todos os dados', 'Isto vai apagar todas as notas inseridas e restaurar as 6 disciplinas iniciais. Continuar?', () => {
+                state.subjects = structuredClone(DEFAULT_SUBJECTS);
+                state.targetAvg = 10;
+                document.getElementById('target-avg').value = 10;
+                saveState();
+                renderSubjects();
+                showToast('Dados repostos com sucesso.', 'success');
+            });
+        }
+
+        // Alterar meta de aprovação
+        document.getElementById('target-avg').addEventListener('input', (e) => {
+            const val = parseFloat(e.target.value);
+            if (!isNaN(val) && val >= 5 && val <= 20) {
+                state.targetAvg = val;
+                saveState();
+                renderSubjects();
+            }
+        });
+
+        // ============================================================
+        // CALCULADORA TRIMESTRAL (ACS1, ACS2, ACP)
+        // ============================================================
+        function populateTrimesterSelect() {
+            const select = document.getElementById('trim-subject');
+            const currentVal = select.value;
+            select.innerHTML = state.subjects.map(s => `<option value="${s.id}">${escapeHtml(s.name)}</option>`).join('');
+            if (state.subjects.some(s => s.id === currentVal)) select.value = currentVal;
+        }
+
+        let lastCalculatedTrimAvg = null;
+        function calcTrimester() {
+            const acs1 = parseGrade(document.getElementById('calc-acs1').value);
+            const acs2 = parseGrade(document.getElementById('calc-acs2').value);
+            const acp = parseGrade(document.getElementById('calc-acp').value);
+            const formula = document.querySelector('input[name="formula"]:checked').value;
+
+            const resultEl = document.getElementById('trim-result');
+            const acsAvgEl = document.getElementById('trim-acs-avg');
+            const badgeEl = document.getElementById('trim-badge');
+
+            if (acs1 === null || acs2 === null || acp === null) {
+                lastCalculatedTrimAvg = null;
+                resultEl.textContent = '—';
+                acsAvgEl.textContent = (acs1 !== null && acs2 !== null) ? `Média das ACS: ${((acs1 + acs2) / 2).toFixed(1)}` : 'Média das ACS: —';
+                badgeEl.className = 'inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full bg-white/5 text-slate-400';
+                badgeEl.textContent = 'Preenche ACS1, ACS2 e ACP';
+                return;
+            }
+
+            const macs = (acs1 + acs2) / 2;
+            const media = formula === 'mz' ? (macs * 2 + acp) / 3 : (acs1 + acs2 + acp) / 3;
+            lastCalculatedTrimAvg = Math.round(media * 10) / 10;
+
+            resultEl.textContent = lastCalculatedTrimAvg.toFixed(1);
+            acsAvgEl.textContent = `Média das ACS: ${macs.toFixed(1)}`;
+
+            if (lastCalculatedTrimAvg >= state.targetAvg) {
+                badgeEl.className = 'inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30';
+                badgeEl.textContent = 'Excelente • Aprovado neste trimestre';
+            } else if (lastCalculatedTrimAvg >= 7) {
+                badgeEl.className = 'inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full bg-amber-500/15 text-amber-400 border border-amber-500/30';
+                badgeEl.textContent = 'Atenção • Abaixo da meta';
+            } else {
+                badgeEl.className = 'inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full bg-rose-500/15 text-rose-400 border border-rose-500/30';
+                badgeEl.textContent = 'Nota crítica • Precisas recuperar';
+            }
+        }
+
+        function applyTrimesterToSubject() {
+            if (lastCalculatedTrimAvg === null) {
+                showToast('Insere primeiro ACS1, ACS2 e ACP.', 'error');
+                return;
+            }
+            const subId = document.getElementById('trim-subject').value;
+            const period = document.getElementById('trim-period').value;
+            const sub = state.subjects.find(s => s.id === subId);
+            if (!sub) return;
+
+            sub[period] = String(lastCalculatedTrimAvg);
+            saveState();
+            renderSubjects();
+            const label = period === 't1' ? '1º Trimestre' : period === 't2' ? '2º Trimestre' : '3º Trimestre';
+            showToast(`${lastCalculatedTrimAvg.toFixed(1)} enviado para ${sub.name} (${label})!`, 'success');
+        }
+
+        function escapeHtml(str) {
+            return String(str).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+        }
+
+        // Arrancar aplicação
+        window.onload = function () {
+            loadState();
+            document.getElementById('target-avg').value = state.targetAvg;
+            setTheme(state.theme);
+            renderSubjects();
+            lucide.createIcons();
+        };
+    </script>
+</body>
+</html>
